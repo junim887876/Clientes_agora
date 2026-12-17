@@ -205,7 +205,7 @@
             <p class="text-xs sm:text-sm text-orange-300 font-bold mt-3 bg-black/40 px-4 py-2 rounded-lg border border-orange-500/30">Voltamos em breve!</p>
         </div>
 
-        <!-- ESTADO: FECHADO / FACULDADE / DOMINGO (Oculto por padrão) -->
+        <!-- ESTADO: FECHADO / FACULDADE / DOMINGO / NATAL / FÉRIAS -->
         <div id="state-closed" class="w-full fade-transition hidden flex-col items-center">
             <div id="closed-icon-container" class="bg-red-500/30 p-4 rounded-full mb-3 border border-red-500/40 backdrop-blur-sm">
                 <i id="closed-icon" class="ph ph-door-closed text-5xl text-red-400 drop-shadow-md"></i>
@@ -277,17 +277,54 @@
         </div>
     </div>
 
+    <!-- POP-UP FLUTUANTE DISCRETO (NÃO BLOQUEIA A TELA) -->
+    <div id="popup-discreto" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] w-[92%] max-w-xs transition-all duration-500 ease-out opacity-0 -translate-y-6 pointer-events-none">
+        <div class="glass-card rounded-2xl p-2.5 flex items-center gap-3 border border-white/25 shadow-2xl relative bg-black/80">
+            
+            <!-- Miniatura da imagem no GitHub (1080x1080 quadrada) -->
+            <img src="Comunicado%20Natalino%20da%20Barbearia%20Junim.png" alt="Comunicado Natalino da Barbearia Junim" onclick="abrirImagemGrande()" class="w-14 h-14 rounded-xl object-cover border border-white/15 shrink-0 cursor-pointer">
+            
+            <!-- Texto curto e direto -->
+            <div onclick="abrirImagemGrande()" class="flex-1 text-left cursor-pointer pr-5">
+                <p class="text-[11px] font-extrabold text-red-400 uppercase tracking-wider leading-tight">🎄 Comunicado</p>
+                <p class="text-[11px] text-gray-200 leading-snug mt-0.5">Toque para ver nossos horários de fim de ano.</p>
+            </div>
+
+            <!-- Botão Fechar (X) -->
+            <button onclick="fecharPopupDiscreto()" class="absolute top-2 right-2 text-gray-400 hover:text-white w-6 h-6 rounded-full flex items-center justify-center transition-colors">
+                <i class="ph ph-x text-sm"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- VISUALIZADOR EM TELA CHEIA (SÓ ABRE SE O CLIENTE CLICAR NO MINI POP-UP) -->
+    <div id="modal-imagem-cheia" onclick="fecharImagemGrande()" class="hidden fixed inset-0 bg-black/85 backdrop-blur-md z-[70] flex items-center justify-center p-4">
+        <div class="relative w-full max-w-sm" onclick="event.stopPropagation()">
+            <button onclick="fecharImagemGrande()" class="absolute -top-3 -right-3 bg-white text-black w-8 h-8 rounded-full flex items-center justify-center shadow-lg font-bold z-10">
+                <i class="ph ph-x"></i>
+            </button>
+            <img src="Comunicado%20Natalino%20da%20Barbearia%20Junim.png" alt="Comunicado Natalino da Barbearia Junim" class="w-full h-auto max-h-[80vh] object-contain rounded-2xl border border-white/20 shadow-2xl">
+        </div>
+    </div>
+
     <script>
         const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz7qDJ1W8rsqIg-2iqFvNbPi32FB6FvMyiGwMceChlPruLVKRlXxbF_891eAAxFnNHX/exec";
+
+        // Permite simular uma data pela URL para testes (ex: ?data=2026-12-24 ou ?data=2026-12-30)
+        function obterDataAtual() {
+            const params = new URLSearchParams(window.location.search);
+            const dataForcada = params.get("data");
+            if (dataForcada && /^\d{4}-\d{2}-\d{2}$/.test(dataForcada)) {
+                const [ano, mes, dia] = dataForcada.split("-").map(Number);
+                return new Date(ano, mes - 1, dia, 14, 0, 0, 0);
+            }
+            return new Date();
+        }
 
         // =========================================================================
         // 1. MOTOR DE DETECÇÃO AUTOMÁTICA DE DATAS COMEMORATIVAS (TODO ANO)
         // =========================================================================
 
-        /**
-         * Calcula o Domingo de Páscoa para qualquer ano (Algoritmo Gregoriano de Meeus/Jones/Butcher).
-         * Permite descobrir a data exata do Carnaval todos os anos sem alterar o código.
-         */
         function calcularDomingoPascoa(ano) {
             const a = ano % 19;
             const b = Math.floor(ano / 100);
@@ -306,8 +343,7 @@
             return new Date(ano, mes - 1, dia, 0, 0, 0, 0);
         }
 
-        function detectarTemaAtual(dataRef = new Date()) {
-            // Permite testar manualmente via URL (ex: ?tema=natal, ?tema=anonovo, ?tema=carnaval)
+        function detectarTemaAtual(dataRef = obterDataAtual()) {
             const params = new URLSearchParams(window.location.search);
             const temaForcado = (params.get("tema") || "").toLowerCase();
             if (["natal", "anonovo", "carnaval", "normal"].includes(temaForcado)) {
@@ -315,15 +351,15 @@
             }
 
             const ano = dataRef.getFullYear();
-            const mes = dataRef.getMonth(); // 0 = Jan, 1 = Fev, ..., 11 = Dez
+            const mes = dataRef.getMonth(); // 0 = Jan, ..., 11 = Dez
             const dia = dataRef.getDate();
 
-            // 1. NATAL: 14 de Dezembro até 30 de Dezembro (todos os anos)
+            // 1. NATAL: 14 de Dezembro até 30 de Dezembro
             if (mes === 11 && dia >= 14 && dia <= 30) {
                 return "natal";
             }
 
-            // 2. ANO NOVO / VIRADA: 31 de Dezembro até 02 de Janeiro (todos os anos)
+            // 2. ANO NOVO / VIRADA: 31 de Dezembro até 02 de Janeiro
             if ((mes === 11 && dia === 31) || (mes === 0 && dia >= 1 && dia <= 2)) {
                 return "anonovo";
             }
@@ -358,11 +394,11 @@
             lista.innerHTML = "";
 
             const cores = [
-                { bg: "#ef4444", glow: "0 0 12px #ef4444, 0 0 24px rgba(239,68,68,0.8)" },   // Vermelho
-                { bg: "#10b981", glow: "0 0 12px #10b981, 0 0 24px rgba(16,185,129,0.8)" },  // Verde
-                { bg: "#facc15", glow: "0 0 12px #facc15, 0 0 24px rgba(250,204,21,0.8)" },  // Dourado
-                { bg: "#38bdf8", glow: "0 0 12px #38bdf8, 0 0 24px rgba(56,189,248,0.8)" },  // Azul
-                { bg: "#fffbeb", glow: "0 0 12px #fef3c7, 0 0 24px rgba(254,243,199,0.9)" }   // Branco quente
+                { bg: "#ef4444", glow: "0 0 12px #ef4444, 0 0 24px rgba(239,68,68,0.8)" },
+                { bg: "#10b981", glow: "0 0 12px #10b981, 0 0 24px rgba(16,185,129,0.8)" },
+                { bg: "#facc15", glow: "0 0 12px #facc15, 0 0 24px rgba(250,204,21,0.8)" },
+                { bg: "#38bdf8", glow: "0 0 12px #38bdf8, 0 0 24px rgba(56,189,248,0.8)" },
+                { bg: "#fffbeb", glow: "0 0 12px #fef3c7, 0 0 24px rgba(254,243,199,0.9)" }
             ];
 
             const qtdLampadas = window.innerWidth < 480 ? 14 : 26;
@@ -384,14 +420,13 @@
             const linha = document.getElementById("linha-destaque");
             const pisca = document.getElementById("natal-pisca-pisca");
 
-            // Reseta estados anteriores
             card.classList.remove("tema-natal-card", "tema-anonovo-card", "tema-carnaval-card");
             badge.classList.add("hidden");
             iconeExtra.classList.add("hidden");
             pisca.classList.add("hidden");
             linha.className = "h-1 w-16 bg-gradient-to-r from-emerald-600 via-emerald-400 to-emerald-600 rounded mt-3 opacity-80";
 
-            const agora = new Date();
+            const agora = obterDataAtual();
 
             if (tema === "natal") {
                 card.classList.add("tema-natal-card");
@@ -528,7 +563,6 @@
 
                 function animarFogos(timestamp) {
                     if (!document.hidden) {
-                        // Limpa suavemente mantendo leve persistência luminosa
                         ctx.globalCompositeOperation = "destination-out";
                         ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
                         ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -541,7 +575,6 @@
                             ultimoDisparo = timestamp;
                         }
 
-                        // Atualiza foguetes subindo
                         for (let i = foguetes.length - 1; i >= 0; i--) {
                             const f = foguetes[i];
                             f.rastro.push({ x: f.x, y: f.y });
@@ -565,11 +598,10 @@
                             }
                         }
 
-                        // Atualiza fagulhas da explosão
                         for (let i = particulas.length - 1; i >= 0; i--) {
                             const p = particulas[i];
                             p.velX *= 0.96;
-                            p.velY = p.velY * 0.96 + 0.055; // Gravidade
+                            p.velY = p.velY * 0.96 + 0.055;
                             p.x += p.velX;
                             p.y += p.velY;
                             p.vida -= p.decaimento;
@@ -632,7 +664,6 @@
                             ctx.globalAlpha = 0.85;
 
                             if (c.serpentina) {
-                                // Serpentina ondulada
                                 ctx.beginPath();
                                 ctx.strokeStyle = c.cor;
                                 ctx.lineWidth = 2.5;
@@ -641,7 +672,6 @@
                                 ctx.quadraticCurveTo(10, 6, 14, 0);
                                 ctx.stroke();
                             } else {
-                                // Confete girando em perspectiva
                                 const escalaX = Math.cos(c.oscilacao * 1.5);
                                 ctx.fillRect((-c.largura / 2) * escalaX, -c.altura / 2, c.largura * escalaX, c.altura);
                             }
@@ -655,7 +685,7 @@
         }
 
         function verificarEAtualizarTemaSazonal() {
-            const novoTema = detectarTemaAtual(new Date());
+            const novoTema = detectarTemaAtual(obterDataAtual());
             if (novoTema !== temaAtivo) {
                 temaAtivo = novoTema;
                 aplicarDecoracaoCard(temaAtivo);
@@ -664,7 +694,7 @@
         }
 
         // =========================================================================
-        // 3. LÓGICA ORIGINAL DA BARBEARIA JUNIM (ONESIGNAL, PLANILHA E HORÁRIOS)
+        // 3. LÓGICA DA BARBEARIA JUNIM (ONESIGNAL, PLANILHA, HORÁRIOS E RECESSOS)
         // =========================================================================
 
         async function obterPushIdOneSignal() {
@@ -738,7 +768,10 @@
 
             contador.innerText = isNaN(quantidade) ? 0 : quantidade;
 
-            const agora = new Date();
+            const agora = obterDataAtual();
+            const ano = agora.getFullYear();
+            const mes = agora.getMonth(); // 0 = Jan, ..., 11 = Dez
+            const dia = agora.getDate();
             const diaSemana = agora.getDay();
             const minutosAtuais = agora.getHours() * 60 + agora.getMinutes();
 
@@ -749,7 +782,21 @@
             let estaFechado = false;
             let motivoFechado = "";
 
-            if (diaSemana === 0) {
+            // VERIFICAÇÃO PRIORITÁRIA 1: Recesso de Natal (24/12 e 25/12)
+            if (mes === 11 && (dia === 24 || dia === 25)) {
+                estaFechado = true;
+                motivoFechado = "natal";
+            }
+            // VERIFICAÇÃO PRIORITÁRIA 2: Férias (29/12/2026 até 02/01/2027)
+            else if (
+                (ano === 2026 && mes === 11 && dia >= 29) ||
+                (ano === 2027 && mes === 0 && dia <= 2)
+            ) {
+                estaFechado = true;
+                motivoFechado = "ferias";
+            }
+            // Horários normais de funcionamento
+            else if (diaSemana === 0) {
                 estaFechado = true;
                 motivoFechado = "domingo";
             } else if (diaSemana >= 1 && diaSemana <= 5) {
@@ -776,7 +823,25 @@
                 stateClosed.classList.remove('hidden');
                 stateClosed.classList.add('flex');
 
-                if (motivoFechado === "domingo") {
+                if (motivoFechado === "natal") {
+                    closedIconContainer.className = "bg-red-500/30 p-4 rounded-full mb-3 border border-red-400/50 backdrop-blur-sm";
+                    closedIcon.className = "ph ph-gift text-5xl text-red-300 drop-shadow-md";
+                    closedTitle.innerText = "Feliz Natal! 🎄";
+                    closedDesc.innerText = "Estamos fechados nos dias 24 e 25 para celebrar o Natal com nossas famílias.";
+                    closedBadgeText.className = "text-xs sm:text-sm text-emerald-300 font-bold bg-black/40 px-4 py-2 rounded-lg border border-emerald-500/30";
+                    closedBadgeText.innerText = "Boas Festas!";
+                    btnAcai.classList.add('hidden');
+                    btnAcai.classList.remove('flex');
+                } else if (motivoFechado === "ferias") {
+                    closedIconContainer.className = "bg-amber-500/30 p-4 rounded-full mb-3 border border-amber-400/50 backdrop-blur-sm";
+                    closedIcon.className = "ph ph-sun-horizon text-5xl text-amber-300 drop-shadow-md";
+                    closedTitle.innerText = "Estamos de Férias! ✈️";
+                    closedDesc.innerText = "Pausa para descanso e recarregar as energias.";
+                    closedBadgeText.className = "text-xs sm:text-sm text-amber-300 font-bold bg-black/40 px-4 py-2 rounded-lg border border-amber-500/30";
+                    closedBadgeText.innerText = "Voltamos dia 03/01/2027!";
+                    btnAcai.classList.add('hidden');
+                    btnAcai.classList.remove('flex');
+                } else if (motivoFechado === "domingo") {
                     closedIconContainer.className = "bg-purple-500/30 p-4 rounded-full mb-3 border border-purple-500/40 backdrop-blur-sm";
                     closedIcon.className = "ph ph-bowl-food text-5xl text-purple-400 drop-shadow-md";
                     closedTitle.innerText = "Barbearia Fechada";
@@ -863,7 +928,7 @@
         }
 
         function atualizarRelogioEData() {
-            const agora = new Date();
+            const agora = obterDataAtual();
             const horas = String(agora.getHours()).padStart(2, '0');
             const minutos = String(agora.getMinutes()).padStart(2, '0');
             document.getElementById('relogio').innerText = `${horas}:${minutos}`;
@@ -871,8 +936,33 @@
             const opcoesData = { weekday: 'short', day: '2-digit', month: 'short' };
             document.getElementById('data-atual').innerText = agora.toLocaleDateString('pt-BR', opcoesData).toUpperCase();
 
-            // Garante virada automática de tema à meia-noite se a página ficar aberta
             verificarEAtualizarTemaSazonal();
+        }
+
+        // =========================================================================
+        // 4. POP-UP DISCRETO COM EXPANSÃO AO CLICAR
+        // =========================================================================
+        function abrirPopupDiscreto() {
+            const popup = document.getElementById('popup-discreto');
+            if (!popup) return;
+            popup.classList.remove('opacity-0', '-translate-y-6', 'pointer-events-none');
+            popup.classList.add('opacity-100', 'translate-y-0');
+        }
+
+        function fecharPopupDiscreto() {
+            const popup = document.getElementById('popup-discreto');
+            if (!popup) return;
+            popup.classList.remove('opacity-100', 'translate-y-0');
+            popup.classList.add('opacity-0', '-translate-y-6', 'pointer-events-none');
+        }
+
+        function abrirImagemGrande() {
+            document.getElementById('modal-imagem-cheia').classList.remove('hidden');
+            fecharPopupDiscreto();
+        }
+
+        function fecharImagemGrande() {
+            document.getElementById('modal-imagem-cheia').classList.add('hidden');
         }
 
         // Inicialização imediata
@@ -882,6 +972,11 @@
 
         buscarStatusPlanilha();
         setInterval(buscarStatusPlanilha, 3000);
+
+        // Abre o mini pop-up suavemente 0.8s após carregar a página
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(abrirPopupDiscreto, 800);
+        });
     </script>
 </body>
 </html>
